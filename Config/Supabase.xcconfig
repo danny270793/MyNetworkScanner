@@ -1,0 +1,9 @@
+// Shared build settings. Your project values go in Config/Supabase.local.xcconfig,
+// which git ignores.
+
+SUPABASE_URL = https:/$()/fjlxyavrbpfwmckwfelc.supabase.co
+SUPABASE_PUBLISHABLE_KEY =
+
+// Keep this last: a later line wins, so your local values replace the ones above.
+// The "?" makes it optional, so the project still builds without the file.
+#include? "Supabase.local.xcconfig"
