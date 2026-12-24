@@ -1,0 +1,60 @@
+# XcodeGen spec. Run `xcodegen generate` in this folder to create NetworkMonitor.xcodeproj.
+name: NetworkMonitor
+options:
+  bundleIdPrefix: com.danny270793
+  deploymentTarget:
+    macOS: "26.0"
+    iOS: "26.0"
+packages:
+  NetworkKit:
+    path: Packages/NetworkKit
+configFiles:
+  Debug: Config/Supabase.xcconfig
+  Release: Config/Supabase.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  NetworkMonitorMac:
+    type: application
+    scheme: {}
+    platform: macOS
+    sources: [Apps/NetworkMonitorMac]
+    dependencies:
+      - package: NetworkKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.danny270793.NetworkMonitor
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Network Monitor looks at the devices on your network, so it can list them and tell them apart."
+        INFOPLIST_KEY_NSLocationUsageDescription: "Network Monitor reads the Wi-Fi name of the network you are on, so you can tell your networks apart."
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+    info:
+      path: Config/MacInfo.plist
+      properties:
+        SUPABASE_URL: $(SUPABASE_URL)
+        SUPABASE_PUBLISHABLE_KEY: $(SUPABASE_PUBLISHABLE_KEY)
+        NSBonjourServices: [_http._tcp]
+  NetworkMonitoriOS:
+    type: application
+    scheme: {}
+    platform: iOS
+    sources: [Apps/NetworkMonitorIOS]
+    dependencies:
+      - package: NetworkKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.danny270793.NetworkMonitor.ios
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Config/iOSInfo.plist
+      properties:
+        SUPABASE_URL: $(SUPABASE_URL)
+        SUPABASE_PUBLISHABLE_KEY: $(SUPABASE_PUBLISHABLE_KEY)
+        UILaunchScreen: {}

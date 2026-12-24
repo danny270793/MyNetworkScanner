@@ -1,0 +1,4 @@
+// Copy this file to Config/Supabase.local.xcconfig and fill in the publishable key.
+// Find it in the Supabase dashboard under Project Settings, then API.
+// Write "https:/$()/" in place of "https://", so the // is not read as a comment.
+SUPABASE_PUBLISHABLE_KEY = sb_publishable_paste_your_key_here
