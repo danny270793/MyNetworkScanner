@@ -9,12 +9,14 @@ public struct NetworkRecord: Codable, Identifiable, Hashable, Sendable {
     public var gatewayIP: String
     public var gatewayMAC: String
     public var lastScannedAt: Date?
+    public var icon: String = NetworkIcon.network.rawValue
 
     enum CodingKeys: String, CodingKey {
         case id, name, ssid, subnet
         case gatewayIP = "gateway_ip"
         case gatewayMAC = "gateway_mac"
         case lastScannedAt = "last_scanned_at"
+        case icon
     }
 }
 
@@ -25,6 +27,7 @@ public struct DeviceRecord: Codable, Identifiable, Hashable, Sendable {
     public var name: String
     public var brand: String
     public var owner: String
+    public var icon: String = DeviceIcon.other.rawValue
 
     public var displayName: String {
         if !name.isEmpty { return name }
