@@ -65,6 +65,14 @@ public struct PresentedDevice: Identifiable, Hashable, Sendable {
     public let lastSeen: Date
     public let isOnline: Bool
 
+    /// The name to show. Values you typed always win; a hostname from the network is only a fallback.
+    public var title: String {
+        if !device.name.isEmpty { return device.name }
+        if !device.brand.isEmpty { return device.brand }
+        if let hostname, !hostname.isEmpty { return hostname }
+        return device.mac
+    }
+
     public init(entry: NetworkDeviceRecord, latestScan: Date?) {
         device = entry.device
         ip = entry.ip
