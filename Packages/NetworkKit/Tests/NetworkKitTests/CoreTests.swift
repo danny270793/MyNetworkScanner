@@ -56,6 +56,20 @@ struct PresentationTests {
         #expect(!PresentedDevice(entry: entry(lastSeen: scan), latestScan: nil).isOnline)
     }
 
+    @Test func titleNeverReplacesWhatTheUserTyped() {
+        let entry = { (name: String, brand: String) -> PresentedDevice in
+            let device = DeviceRecord(id: UUID(), mac: "00:11:22:33:44:55", name: name, brand: brand, owner: "")
+            let record = NetworkDeviceRecord(
+                networkID: UUID(), deviceID: device.id, ip: "192.168.1.8", hostname: "Dannys-iPhone.local",
+                firstSeen: Date(), lastSeen: Date(), device: device
+            )
+            return PresentedDevice(entry: record, latestScan: nil)
+        }
+        #expect(entry("Living room TV", "").title == "Living room TV")
+        #expect(entry("", "Samsung").title == "Samsung")
+        #expect(entry("", "").title == "Dannys-iPhone.local")
+    }
+
     @Test func displayNameFallsBackToBrandThenMAC() {
         var device = DeviceRecord(id: UUID(), mac: "aa:bb:cc:dd:ee:ff", name: "", brand: "", owner: "")
         #expect(device.displayName == "aa:bb:cc:dd:ee:ff")

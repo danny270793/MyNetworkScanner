@@ -14,6 +14,7 @@ let package = Package(
         .target(
             name: "NetworkKit",
             dependencies: [.product(name: "Supabase", package: "supabase-swift")],
+            resources: [.copy("Resources/oui.tsv")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(

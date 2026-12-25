@@ -1,10 +1,22 @@
 import SwiftUI
 
+/// The ways the device list can be sorted.
+enum DeviceSort: String, CaseIterable, Identifiable {
+    case name = "Name"
+    case ip = "IP"
+    case owner = "Owner"
+    case brand = "Brand"
+
+    var id: String { rawValue }
+}
+
 struct DeviceListView: View {
     let model: AppModel
     @Binding var editing: PresentedDevice?
     @State private var search = ""
     @State private var showingDetails = false
+    @State private var sortKey: DeviceSort = .ip
+    @State private var ascending = true
 
     var body: some View {
         ScrollView {
@@ -27,6 +39,19 @@ struct DeviceListView: View {
         .searchable(text: $search, prompt: "Name, brand, IP or MAC")
         .refreshable { await model.reload() }
         .toolbar {
+            ToolbarItem {
+                Menu {
+                    Picker("Sort by", selection: $sortKey) {
+                        ForEach(DeviceSort.allCases) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                    }
+                    Picker("Order", selection: $ascending) {
+                        Text("Ascending").tag(true)
+                        Text("Descending").tag(false)
+                    }
+                } label: {
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                }
+            }
             ToolbarItem {
                 Button("Network Details", systemImage: "info.circle") { showingDetails = true }
                     .disabled(model.selectedNetwork == nil)
@@ -61,10 +86,29 @@ struct DeviceListView: View {
 
     private var filtered: [PresentedDevice] {
         let query = search.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !query.isEmpty else { return model.devices }
-        return model.devices.filter { device in
+        let matches = query.isEmpty ? model.devices : model.devices.filter { device in
             [device.device.name, device.device.brand, device.device.owner, device.ip ?? "", device.device.mac, device.hostname ?? ""]
                 .contains { $0.lowercased().contains(query) }
+        }
+        return matches.sorted { lhs, rhs in
+            let order = compare(lhs, rhs)
+            return ascending ? order == .orderedAscending : order == .orderedDescending
+        }
+    }
+
+    private func compare(_ lhs: PresentedDevice, _ rhs: PresentedDevice) -> ComparisonResult {
+        switch sortKey {
+        case .name:
+            return lhs.title.localizedCaseInsensitiveCompare(rhs.title)
+        case .owner:
+            return lhs.device.owner.localizedCaseInsensitiveCompare(rhs.device.owner)
+        case .brand:
+            return lhs.device.brand.localizedCaseInsensitiveCompare(rhs.device.brand)
+        case .ip:
+            // Compare the numbers, so 192.168.1.9 sorts before 192.168.1.10.
+            let left = Subnet.parse(lhs.ip ?? "") ?? UInt32.max
+            let right = Subnet.parse(rhs.ip ?? "") ?? UInt32.max
+            return left == right ? .orderedSame : (left < right ? .orderedAscending : .orderedDescending)
         }
     }
 }
@@ -74,14 +118,14 @@ private struct DeviceRow: View {
     let networkCount: Int
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: DeviceIcon.from(device.device.icon).symbol)
                 .font(.title2)
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: 34)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(device.device.displayName)
+                Text(device.title)
                     .font(.headline)
                 if let ip = device.ip {
                     Text(ip)
@@ -102,7 +146,9 @@ private struct DeviceRow: View {
 
             VStack(alignment: .trailing, spacing: 6) {
                 if !device.isOnline {
-                    GlassChip(title: "Last seen \(device.lastSeen.formatted(.relative(presentation: .named)))", systemImage: "clock")
+                    Text(device.lastSeen.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 if networkCount > 1 {
                     GlassChip(title: "On \(networkCount) networks", systemImage: "rectangle.on.rectangle")
