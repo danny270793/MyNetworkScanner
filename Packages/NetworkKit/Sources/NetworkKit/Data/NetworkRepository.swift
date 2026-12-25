@@ -57,14 +57,14 @@ public final class NetworkRepository: Sendable {
 
     public func updateDevice(_ device: DeviceRecord) async throws {
         try await client.from("nm_devices")
-            .update(DeviceEdit(name: device.name, brand: device.brand, owner: device.owner, updatedAt: Date()))
+            .update(DeviceEdit(name: device.name, brand: device.brand, owner: device.owner, icon: device.icon, updatedAt: Date()))
             .eq("id", value: device.id)
             .execute()
     }
 
-    public func renameNetwork(_ network: NetworkRecord, to name: String) async throws {
+    public func updateNetwork(_ network: NetworkRecord) async throws {
         try await client.from("nm_networks")
-            .update(["name": name])
+            .update(NetworkEdit(name: network.name, icon: network.icon))
             .eq("id", value: network.id)
             .execute()
     }
@@ -152,14 +152,20 @@ private struct NewDevice: Encodable {
     let mac: String
 }
 
+private struct NetworkEdit: Encodable {
+    let name: String
+    let icon: String
+}
+
 private struct DeviceEdit: Encodable {
     let name: String
     let brand: String
     let owner: String
+    let icon: String
     let updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
-        case name, brand, owner
+        case name, brand, owner, icon
         case updatedAt = "updated_at"
     }
 }

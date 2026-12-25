@@ -3,7 +3,7 @@ import SwiftUI
 /// The app's first screen: sign-in until an account is connected, then the networks and devices.
 public struct RootView: View {
     @State private var model: AppModel
-    @State private var editing: DeviceRecord?
+    @State private var editing: PresentedDevice?
 
     public init(model: AppModel) {
         _model = State(initialValue: model)
@@ -23,8 +23,8 @@ public struct RootView: View {
                 } detail: {
                     DeviceListView(model: model, editing: $editing)
                 }
-                .sheet(item: $editing) { device in
-                    DeviceEditorView(model: model, device: device)
+                .sheet(item: $editing) { presented in
+                    DeviceEditorView(model: model, device: presented.device, ip: presented.ip)
                 }
                 #if os(macOS)
                 .sheet(isPresented: Binding(
