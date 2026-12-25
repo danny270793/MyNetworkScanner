@@ -2,8 +2,8 @@ import SwiftUI
 
 struct NetworkSidebar: View {
     let model: AppModel
-    @State private var renaming: NetworkRecord?
-    @State private var newName = ""
+    @State private var editing: NetworkRecord?
+    @State private var showingSettings = false
 
     var body: some View {
         List(selection: Binding(
@@ -14,11 +14,12 @@ struct NetworkSidebar: View {
                 ForEach(model.networks) { network in
                     NetworkRow(network: network)
                         .tag(network.id)
+                        .swipeActions {
+                            Button("Edit", systemImage: "pencil") { editing = network }
+                                .tint(.blue)
+                        }
                         .contextMenu {
-                            Button("Rename…", systemImage: "pencil") {
-                                newName = network.name
-                                renaming = network
-                            }
+                            Button("Edit…", systemImage: "pencil") { editing = network }
                         }
                 }
             }
@@ -26,9 +27,7 @@ struct NetworkSidebar: View {
         .navigationTitle("Networks")
         .toolbar {
             ToolbarItem {
-                Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
-                    Task { await model.signOut() }
-                }
+                Button("Settings", systemImage: "gearshape") { showingSettings = true }
             }
         }
         .overlay {
@@ -40,18 +39,11 @@ struct NetworkSidebar: View {
                 )
             }
         }
-        .alert("Rename network", isPresented: Binding(
-            get: { renaming != nil },
-            set: { if !$0 { renaming = nil } }
-        )) {
-            TextField("Name", text: $newName)
-            Button("Save") {
-                if let network = renaming {
-                    Task { await model.rename(network, to: newName) }
-                }
-                renaming = nil
-            }
-            Button("Cancel", role: .cancel) { renaming = nil }
+        .sheet(item: $editing) { network in
+            NetworkEditorView(model: model, network: network)
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView(model: model)
         }
     }
 }
@@ -60,16 +52,22 @@ private struct NetworkRow: View {
     let network: NetworkRecord
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(network.name.isEmpty ? (network.ssid ?? "Network") : network.name)
-                .font(.headline)
-            Text(network.subnet)
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-            if let scanned = network.lastScannedAt {
-                Text("Scanned \(scanned, format: .relative(presentation: .named))")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+        HStack(spacing: 12) {
+            Image(systemName: NetworkIcon.from(network.icon).symbol)
+                .font(.title3)
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(network.name.isEmpty ? (network.ssid ?? "Network") : network.name)
+                    .font(.headline)
+                Text(network.subnet)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                if let scanned = network.lastScannedAt {
+                    Text("Scanned \(scanned.formatted(.relative(presentation: .named)))")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
         }
         .padding(.vertical, 4)
