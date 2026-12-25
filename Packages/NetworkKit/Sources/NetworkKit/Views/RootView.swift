@@ -4,6 +4,7 @@ import SwiftUI
 public struct RootView: View {
     @State private var model: AppModel
     @State private var editing: PresentedDevice?
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(model: AppModel) {
         _model = State(initialValue: model)
@@ -36,7 +37,17 @@ public struct RootView: View {
                 #endif
             }
         }
+        .environment(\.locale, model.preferences.language.locale)
+        .preferredColorScheme(model.preferences.theme.colorScheme)
         .task { await model.start() }
+        .overlay {
+            if model.appLock.isLocked {
+                LockView(lock: model.appLock)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { model.appLock.lockIfNeeded() }
+        }
         .alert("Network Monitor", isPresented: Binding(
             get: { model.message != nil },
             set: { if !$0 { model.message = nil } }
