@@ -44,6 +44,11 @@ public final class AppModel {
 
     public var onlineCount: Int { devices.filter(\.isOnline).count }
 
+    public var accountEmail: String? {
+        if case .signedIn(let email) = phase { return email }
+        return nil
+    }
+
     // MARK: Session
 
     public func start() async {
@@ -123,10 +128,10 @@ public final class AppModel {
         }
     }
 
-    public func rename(_ network: NetworkRecord, to name: String) async {
+    public func edit(_ network: NetworkRecord) async {
         guard let repository else { return }
         await perform {
-            try await repository.renameNetwork(network, to: name)
+            try await repository.updateNetwork(network)
             try await self.reload()
         }
     }
