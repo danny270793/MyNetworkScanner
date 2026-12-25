@@ -11,6 +11,8 @@ public final class AppModel {
         case signedIn(email: String)
     }
 
+    public let appLock = AppLock()
+    public let preferences = AppPreferences()
     public private(set) var phase: Phase = .loading
     public private(set) var networks: [NetworkRecord] = []
     public var selectedNetworkID: NetworkRecord.ID?
@@ -59,6 +61,7 @@ public final class AppModel {
         }
         if let email = await repository.restoredEmail() {
             phase = .signedIn(email: email)
+            appLock.lockIfNeeded()
             await reload()
         } else {
             phase = .signedOut
@@ -71,6 +74,31 @@ public final class AppModel {
             try await repository.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
             self.phase = .signedIn(email: email)
             await self.reload()
+        }
+    }
+
+    /// Returns true when the change was accepted, so the sheet can close.
+    public func changeEmail(to email: String) async -> Bool {
+        guard let repository else { return false }
+        do {
+            try await repository.changeEmail(to: email)
+            message = "Check your inbox to confirm the new email address."
+            return true
+        } catch {
+            message = error.localizedDescription
+            return false
+        }
+    }
+
+    public func changePassword(to password: String) async -> Bool {
+        guard let repository else { return false }
+        do {
+            try await repository.changePassword(to: password)
+            message = "Your password was changed."
+            return true
+        } catch {
+            message = error.localizedDescription
+            return false
         }
     }
 
@@ -125,6 +153,14 @@ public final class AppModel {
         await perform {
             try await repository.updateDevice(device)
             try await self.loadDevices()
+        }
+    }
+
+    public func delete(_ network: NetworkRecord) async {
+        guard let repository else { return }
+        await perform {
+            try await repository.deleteNetwork(network)
+            try await self.reload()
         }
     }
 
