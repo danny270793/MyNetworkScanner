@@ -16,6 +16,15 @@ public final class NetworkRepository: Sendable {
         _ = try await client.auth.signIn(email: email, password: password)
     }
 
+    /// Supabase sends a confirmation link; the address changes once it is opened.
+    public func changeEmail(to email: String) async throws {
+        _ = try await client.auth.update(user: UserAttributes(email: email))
+    }
+
+    public func changePassword(to password: String) async throws {
+        _ = try await client.auth.update(user: UserAttributes(password: password))
+    }
+
     public func signOut() async throws {
         try await client.auth.signOut()
     }
@@ -59,6 +68,13 @@ public final class NetworkRepository: Sendable {
         try await client.from("nm_devices")
             .update(DeviceEdit(name: device.name, brand: device.brand, owner: device.owner, icon: device.icon, updatedAt: Date()))
             .eq("id", value: device.id)
+            .execute()
+    }
+
+    public func deleteNetwork(_ network: NetworkRecord) async throws {
+        try await client.from("nm_networks")
+            .delete()
+            .eq("id", value: network.id)
             .execute()
     }
 
