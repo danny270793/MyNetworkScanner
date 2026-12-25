@@ -1,70 +1,87 @@
+import StoreKit
 import SwiftUI
-#if os(iOS)
-import UIKit
-#elseif os(macOS)
+#if os(macOS)
 import AppKit
 #endif
 
-/// The settings screen, opened from the gear button. It follows the Wallet app's layout.
+/// The settings screen, pushed from the gear button. It follows the Wallet app's settings.
 struct SettingsView: View {
     let model: AppModel
-    @Environment(\.dismiss) private var dismiss
     @State private var confirmSignOut = false
+    @State private var changingEmail = false
+    @State private var changingPassword = false
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Account") {
-                    LabeledContent("Email", value: model.accountEmail ?? "")
-                    Button("Sign Out", role: .destructive) { confirmSignOut = true }
-                }
+        @Bindable var preferences = model.preferences
+        Form {
+            Section("Profile") {
+                LabeledContent("Email", value: model.accountEmail ?? "")
+                Button("Change email") { changingEmail = true }
+                Button("Change password") { changingPassword = true }
+            }
 
-                #if os(macOS)
-                Section {
-                    Button("Open Local Network Settings", systemImage: "lock.shield") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") {
-                            NSWorkspace.shared.open(url)
-                        }
+            Section("Security") {
+                Toggle(isOn: Binding(
+                    get: { model.appLock.enabled },
+                    set: { model.appLock.enabled = $0 }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Face ID & fingerprint")
+                        Text(model.appLock.available
+                             ? "Ask for your face, fingerprint or passcode when the app opens."
+                             : "Biometric unlock is not available on this device.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                } header: {
-                    Text("Permissions")
-                } footer: {
-                    Text("Network Monitor needs Local Network access to see the addresses of the devices on your network.")
                 }
-                #endif
+                .disabled(!model.appLock.available && !model.appLock.enabled)
+            }
 
-                Section("About") {
-                    LabeledContent("Version", value: Self.version)
-                    Text("Your networks and devices are stored in your private account. Nobody else can see them.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+            Section("Appearance") {
+                Picker("Language", selection: $preferences.language) {
+                    ForEach(AppLanguage.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
+                }
+                Picker("Theme", selection: $preferences.theme) {
+                    ForEach(AppTheme.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
                 }
             }
-            .formStyle(.grouped)
-            .navigationTitle("Settings")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+
+            #if os(macOS)
+            Section {
+                Button("Local Network Access") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            } header: {
+                Text("Permissions")
+            } footer: {
+                Text("Network Monitor needs Local Network access to see the addresses of the devices on your network.")
+            }
             #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
+
+            Section("About") {
+                NavigationLink("About Network Monitor") { AboutView() }
+                Button("Rate Network Monitor") { requestReview() }
+                NavigationLink("Privacy Policy") { LegalView(kind: .privacy) }
+                NavigationLink("Terms of Use") { LegalView(kind: .terms) }
             }
-            .confirmationDialog("Sign out?", isPresented: $confirmSignOut) {
-                Button("Sign Out", role: .destructive) {
-                    Task {
-                        await model.signOut()
-                        dismiss()
-                    }
-                }
-            } message: {
-                Text("You can sign in again at any time.")
+
+            Section {
+                Button("Sign Out", role: .destructive) { confirmSignOut = true }
+                    .frame(maxWidth: .infinity)
             }
         }
-        .presentationDetents([.medium, .large])
-    }
-
-    private static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        .navigationTitle("Settings")
+        .sheet(isPresented: $changingEmail) { ChangeEmailSheet(model: model) }
+        .sheet(isPresented: $changingPassword) { ChangePasswordSheet(model: model) }
+        .confirmationDialog("Sign out?", isPresented: $confirmSignOut) {
+            Button("Sign Out", role: .destructive) {
+                Task { await model.signOut() }
+            }
+        } message: {
+            Text("You can sign in again at any time.")
+        }
     }
 }
