@@ -19,7 +19,7 @@ struct IconGrid<Option: IconOption>: View {
                         Image(systemName: option.symbol)
                             .font(.title2)
                             .symbolRenderingMode(.hierarchical)
-                        Text(option.label)
+                        Text(LocalizedStringKey(option.label))
                             .font(.caption)
                             .lineLimit(1)
                     }
