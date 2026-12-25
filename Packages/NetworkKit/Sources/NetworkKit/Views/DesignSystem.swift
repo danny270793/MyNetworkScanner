@@ -28,7 +28,7 @@ struct StatusDot: View {
 
 /// A short text label on a glass capsule.
 struct GlassChip: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     var tint: Color?
 
