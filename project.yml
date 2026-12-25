@@ -22,7 +22,7 @@ targets:
     type: application
     scheme: {}
     platform: macOS
-    sources: [Apps/NetworkMonitorMac]
+    sources: [Apps/NetworkMonitorMac, Apps/Shared]
     dependencies:
       - package: NetworkKit
     settings:
@@ -44,7 +44,7 @@ targets:
     type: application
     scheme: {}
     platform: iOS
-    sources: [Apps/NetworkMonitorIOS]
+    sources: [Apps/NetworkMonitorIOS, Apps/Shared]
     dependencies:
       - package: NetworkKit
     settings:
@@ -60,6 +60,7 @@ targets:
         SUPABASE_PUBLISHABLE_KEY: $(SUPABASE_PUBLISHABLE_KEY)
         UILaunchScreen: {}
         CFBundleIconName: AppIcon
+        NSFaceIDUsageDescription: "Network Monitor uses Face ID to keep your networks private."
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
