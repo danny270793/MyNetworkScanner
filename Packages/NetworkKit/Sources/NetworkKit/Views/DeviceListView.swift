@@ -2,20 +2,17 @@ import SwiftUI
 
 struct DeviceListView: View {
     let model: AppModel
-    @Binding var editing: DeviceRecord?
+    @Binding var editing: PresentedDevice?
     @State private var search = ""
+    @State private var showingDetails = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                if let network = model.selectedNetwork {
-                    NetworkHeader(network: network, online: model.onlineCount, total: model.devices.count)
-                }
-
                 LazyVStack(spacing: 10) {
                     ForEach(filtered) { device in
                         Button {
-                            editing = device.device
+                            editing = device
                         } label: {
                             DeviceRow(device: device, networkCount: model.networkCounts[device.device.id] ?? 1)
                         }
@@ -30,6 +27,10 @@ struct DeviceListView: View {
         .searchable(text: $search, prompt: "Name, brand, IP or MAC")
         .refreshable { await model.reload() }
         .toolbar {
+            ToolbarItem {
+                Button("Network Details", systemImage: "info.circle") { showingDetails = true }
+                    .disabled(model.selectedNetwork == nil)
+            }
             #if os(macOS)
             ToolbarItem {
                 Button("Scan", systemImage: "arrow.clockwise") {
@@ -39,6 +40,11 @@ struct DeviceListView: View {
                 .help("Scan this network")
             }
             #endif
+        }
+        .sheet(isPresented: $showingDetails) {
+            if let network = model.selectedNetwork {
+                NetworkInfoView(network: network, known: model.devices.count, online: model.onlineCount)
+            }
         }
         .overlay {
             if model.selectedNetwork != nil && model.devices.isEmpty && !model.isWorking {
@@ -63,63 +69,28 @@ struct DeviceListView: View {
     }
 }
 
-private struct NetworkHeader: View {
-    let network: NetworkRecord
-    let online: Int
-    let total: Int
-
-    var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Image(systemName: "wifi")
-                        .font(.title2)
-                        .symbolRenderingMode(.hierarchical)
-                    VStack(alignment: .leading) {
-                        Text(network.name.isEmpty ? (network.ssid ?? "Network") : network.name)
-                            .font(.title2.bold())
-                        Text(network.subnet)
-                            .font(.subheadline.monospaced())
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-
-                HStack(spacing: 8) {
-                    GlassChip(title: "\(online) online", systemImage: "circle.fill", tint: .green)
-                    GlassChip(title: "\(total) known", systemImage: "list.bullet")
-                    GlassChip(title: "Gateway \(network.gatewayIP)", systemImage: "point.3.connected.trianglepath.dotted")
-                }
-            }
-            .glassCard()
-        }
-    }
-}
-
 private struct DeviceRow: View {
     let device: PresentedDevice
     let networkCount: Int
 
     var body: some View {
-        HStack(spacing: 14) {
-            StatusDot(isOnline: device.isOnline)
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: DeviceIcon.from(device.device.icon).symbol)
+                .font(.title2)
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: 34)
 
-            Image(systemName: device.device.brand.isEmpty ? "desktopcomputer" : "shippingbox")
-                .font(.title3)
-                .foregroundStyle(device.isOnline ? .primary : .secondary)
-                .frame(width: 30)
-
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(device.device.displayName)
                     .font(.headline)
-                    .foregroundStyle(device.isOnline ? .primary : .secondary)
-                HStack(spacing: 6) {
-                    if let ip = device.ip {
-                        Text(ip).font(.caption.monospaced())
-                    }
-                    Text(device.device.mac).font(.caption.monospaced())
+                if let ip = device.ip {
+                    Text(ip)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
                 }
-                .foregroundStyle(.secondary)
+                Text(device.device.mac)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
                 if !device.device.owner.isEmpty {
                     Text(device.device.owner)
                         .font(.caption)
@@ -127,7 +98,7 @@ private struct DeviceRow: View {
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 6) {
                 if !device.isOnline {
@@ -140,7 +111,8 @@ private struct DeviceRow: View {
         }
         .padding(14)
         .glassEffect(.regular, in: .rect(cornerRadius: Design.rowRadius))
-        .opacity(device.isOnline ? 1 : 0.6)
+        .grayscale(device.isOnline ? 0 : 1)
+        .opacity(device.isOnline ? 1 : 0.5)
         .accessibilityElement(children: .combine)
     }
 }
