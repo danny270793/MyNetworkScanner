@@ -12,7 +12,7 @@ struct NetworkMonitorMacApp: App {
             RootView(model: model)
                 .task { await NetworkScanner.requestLocalNetworkAccess() }
         }
-        .defaultSize(width: 1100, height: 720)
+        .defaultSize(width: 860, height: 640)
         .windowToolbarStyle(.unified)
     }
 }

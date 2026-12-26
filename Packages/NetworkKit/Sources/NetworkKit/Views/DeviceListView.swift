@@ -19,22 +19,16 @@ struct DeviceListView: View {
     @State private var ascending = true
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                LazyVStack(spacing: 10) {
-                    ForEach(filtered) { device in
-                        Button {
-                            editing = device
-                        } label: {
-                            DeviceRow(device: device, networkCount: model.networkCounts[device.device.id] ?? 1)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+        List {
+            let groups = grouped
+            if !groups.online.isEmpty {
+                Section("Online") { deviceRows(groups.online) }
             }
-            .padding()
+            if !groups.offline.isEmpty {
+                Section("Offline") { deviceRows(groups.offline) }
+            }
         }
-        .background(.background)
+        .listStyle(.inset)
         .navigationTitle(model.selectedNetwork.map { $0.name.isEmpty ? ($0.ssid ?? "Network") : $0.name } ?? "Devices")
         .searchable(text: $search, prompt: "Name, brand, IP or MAC")
         .refreshable { await model.reload() }
@@ -72,7 +66,9 @@ struct DeviceListView: View {
             }
         }
         .overlay {
-            if model.selectedNetwork != nil && model.devices.isEmpty && !model.isWorking {
+            if !model.hasLoaded {
+                ProgressView().controlSize(.large)
+            } else if model.selectedNetwork != nil && model.devices.isEmpty && !model.isWorking {
                 ContentUnavailableView(
                     "No devices yet",
                     systemImage: "antenna.radiowaves.left.and.right",
@@ -82,6 +78,24 @@ struct DeviceListView: View {
                 ContentUnavailableView("Pick a network", systemImage: "sidebar.left")
             }
         }
+    }
+
+    /// The rows of one section. Tapping a row opens its editor.
+    private func deviceRows(_ devices: [PresentedDevice]) -> some View {
+        ForEach(devices) { device in
+            Button {
+                editing = device
+            } label: {
+                DeviceRow(device: device, networkCount: model.networkCounts[device.device.id] ?? 1)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// The filtered, sorted devices split into the sections shown on screen.
+    private var grouped: (online: [PresentedDevice], offline: [PresentedDevice]) {
+        let devices = filtered
+        return (devices.filter(\.isOnline), devices.filter { !$0.isOnline })
     }
 
     private var filtered: [PresentedDevice] {
@@ -117,6 +131,12 @@ private struct DeviceRow: View {
     let device: PresentedDevice
     let networkCount: Int
 
+    /// "Danny - iPhone 15" when an owner is set, otherwise just the device's name.
+    private var headline: String {
+        let owner = device.device.owner.trimmingCharacters(in: .whitespaces)
+        return owner.isEmpty ? device.title : "\(owner) - \(device.title)"
+    }
+
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: DeviceIcon.from(device.device.icon).symbol)
@@ -125,7 +145,7 @@ private struct DeviceRow: View {
                 .frame(width: 34)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(device.title)
+                Text(headline)
                     .font(.headline)
                 if let ip = device.ip {
                     Text(ip)
@@ -135,11 +155,6 @@ private struct DeviceRow: View {
                 Text(device.device.mac)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
-                if !device.device.owner.isEmpty {
-                    Text(device.device.owner)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
             }
 
             Spacer(minLength: 8)
@@ -155,8 +170,7 @@ private struct DeviceRow: View {
                 }
             }
         }
-        .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: Design.rowRadius))
+        .padding(.vertical, 6)
         .grayscale(device.isOnline ? 0 : 1)
         .opacity(device.isOnline ? 1 : 0.5)
         .accessibilityElement(children: .combine)

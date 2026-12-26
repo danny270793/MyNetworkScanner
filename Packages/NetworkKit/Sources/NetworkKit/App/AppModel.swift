@@ -19,6 +19,8 @@ public final class AppModel {
     public private(set) var devices: [PresentedDevice] = []
     public private(set) var networkCounts: [UUID: Int] = [:]
     public private(set) var isWorking = false
+    /// False until the account has been fetched once, so screens show a loader instead of "empty".
+    public private(set) var hasLoaded = false
     public var message: String?
     /// Set when devices answered but macOS would not give their MAC addresses.
     public var needsLocalNetwork = false
@@ -115,6 +117,11 @@ public final class AppModel {
     // MARK: Loading
 
     public func reload() async {
+        await fetchAccount()
+        hasLoaded = true
+    }
+
+    private func fetchAccount() async {
         guard let repository else { return }
         await perform {
             self.networks = try await repository.networks()
@@ -179,9 +186,15 @@ public final class AppModel {
         defer { isWorking = false }
         do {
             try await work()
+        } catch where Self.isCancellation(error) {
+            // The screen that asked for this went away. Nothing failed, so say nothing.
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    nonisolated static func isCancellation(_ error: any Error) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
     }
 }
 
@@ -197,6 +210,8 @@ extension AppModel {
             await self.selectNetwork(saved.id)
             if scan.devices.isEmpty && scan.answeredProbe > 0 {
                 self.needsLocalNetwork = true
+            } else if scan.ssid == nil {
+                self.message = "Found \(scan.devices.count) devices on \(scan.subnet). The Wi-Fi name is hidden: allow Location for Network Monitor in System Settings to show it."
             } else {
                 self.message = "Found \(scan.devices.count) devices on \(scan.subnet)."
             }

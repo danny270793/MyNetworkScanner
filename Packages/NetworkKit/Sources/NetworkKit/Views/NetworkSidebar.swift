@@ -2,9 +2,9 @@ import SwiftUI
 
 struct NetworkSidebar: View {
     let model: AppModel
+    @Binding var showingSettings: Bool
     @State private var editing: NetworkRecord?
     @State private var deleting: NetworkRecord?
-    @State private var showingSettings = false
 
     var body: some View {
         List(selection: Binding(
@@ -30,11 +30,25 @@ struct NetworkSidebar: View {
         .navigationTitle("Networks")
         .toolbar {
             ToolbarItem {
-                Button("Settings", systemImage: "gearshape") { showingSettings = true }
+                #if os(macOS)
+                Button {
+                    showingSettings = true
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                #else
+                NavigationLink {
+                    SettingsView(model: model)
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                #endif
             }
         }
         .overlay {
-            if model.networks.isEmpty {
+            if !model.hasLoaded {
+                ProgressView().controlSize(.large)
+            } else if model.networks.isEmpty {
                 ContentUnavailableView(
                     "No networks yet",
                     systemImage: "network",
@@ -44,11 +58,6 @@ struct NetworkSidebar: View {
         }
         .sheet(item: $editing) { network in
             NetworkEditorView(model: model, network: network)
-        }
-        .sheet(isPresented: $showingSettings) {
-            // Settings gets its own navigation stack, so Privacy Policy and the other
-            // pages come back to Settings, not to the list.
-            SettingsSheet(model: model)
         }
         .confirmationDialog(
             "Delete \(deleting.map { $0.name.isEmpty ? ($0.ssid ?? "this network") : $0.name } ?? "network")?",
@@ -90,22 +99,5 @@ private struct NetworkRow: View {
             }
         }
         .padding(.vertical, 4)
-    }
-}
-
-/// Settings in a sheet, with its own navigation stack so its pages pop back to Settings.
-private struct SettingsSheet: View {
-    let model: AppModel
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            SettingsView(model: model)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-        }
     }
 }

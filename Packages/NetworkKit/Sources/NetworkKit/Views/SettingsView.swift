@@ -62,8 +62,8 @@ struct SettingsView: View {
             #endif
 
             Section("About") {
-                NavigationLink("About Network Monitor") { AboutView() }
-                Button("Rate Network Monitor") { requestReview() }
+                NavigationLink("About") { AboutView() }
+                Button("Rate the app") { requestReview() }
                 NavigationLink("Privacy Policy") { LegalView(kind: .privacy) }
                 NavigationLink("Terms of Use") { LegalView(kind: .terms) }
             }
@@ -73,6 +73,7 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .formStyle(.grouped)
         .navigationTitle("Settings")
         .sheet(isPresented: $changingEmail) { ChangeEmailSheet(model: model) }
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet(model: model) }

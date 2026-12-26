@@ -107,10 +107,18 @@ public final class NetworkRepository: Sendable {
             .execute()
             .value
 
-        var known = Dictionary(uniqueKeysWithValues: try await allDevices().map { ($0.mac, $0.id) })
+        let existing = try await allDevices()
+        var known = Dictionary(uniqueKeysWithValues: existing.map { ($0.mac, $0.id) })
+        for record in existing where record.brand.isEmpty {
+            // Fill in the manufacturer only where no brand is set, so a brand you typed is never replaced.
+            guard let vendor = Vendors.name(for: record.mac) else { continue }
+            var updated = record
+            updated.brand = vendor
+            try await updateDevice(updated)
+        }
         for found in scan.devices where known[found.mac] == nil {
             let created: DeviceRecord = try await client.from("nm_devices")
-                .insert(NewDevice(mac: found.mac))
+                .insert(NewDevice(mac: found.mac, brand: Vendors.name(for: found.mac) ?? ""))
                 .select()
                 .single()
                 .execute()
@@ -162,10 +170,21 @@ private struct NetworkUpsert: Encodable {
         case gatewayMAC = "gateway_mac"
         case lastScannedAt = "last_scanned_at"
     }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        // A scan without Location access cannot read the Wi-Fi name. Leaving the key out keeps the stored name.
+        try container.encodeIfPresent(ssid, forKey: .ssid)
+        try container.encode(subnet, forKey: .subnet)
+        try container.encode(gatewayIP, forKey: .gatewayIP)
+        try container.encode(gatewayMAC, forKey: .gatewayMAC)
+        try container.encode(lastScannedAt, forKey: .lastScannedAt)
+    }
 }
 
 private struct NewDevice: Encodable {
     let mac: String
+    let brand: String
 }
 
 private struct NetworkEdit: Encodable {
