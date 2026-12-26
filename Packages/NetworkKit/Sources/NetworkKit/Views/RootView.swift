@@ -4,6 +4,7 @@ import SwiftUI
 public struct RootView: View {
     @State private var model: AppModel
     @State private var editing: PresentedDevice?
+    @State private var showingSettings = false
     @Environment(\.scenePhase) private var scenePhase
 
     public init(model: AppModel) {
@@ -11,7 +12,9 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        Group {
+        // A ZStack, not a Group: a Group hands `.task` to whichever screen is showing, so
+        // swapping the spinner for the list would cancel the loading that is still running.
+        ZStack {
             switch model.phase {
             case .loading:
                 ProgressView()
@@ -20,9 +23,19 @@ public struct RootView: View {
                 LoginView(model: model)
             case .signedIn:
                 NavigationSplitView {
-                    NetworkSidebar(model: model)
+                    NetworkSidebar(model: model, showingSettings: $showingSettings)
                 } detail: {
+                    #if os(macOS)
+                    // On Mac the settings pages open in the detail column, which is wide enough to read.
+                    NavigationStack {
+                        DeviceListView(model: model, editing: $editing)
+                            .navigationDestination(isPresented: $showingSettings) {
+                                SettingsView(model: model)
+                            }
+                    }
+                    #else
                     DeviceListView(model: model, editing: $editing)
+                    #endif
                 }
                 .sheet(item: $editing) { presented in
                     DeviceEditorView(model: model, device: presented.device, ip: presented.ip)
