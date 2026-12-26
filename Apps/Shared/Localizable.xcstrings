@@ -23,17 +23,6 @@
         }
       }
     },
-    "About Network Monitor" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acerca de Network Monitor"
-          }
-        }
-      }
-    },
     "Acceptance" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -837,6 +826,40 @@
         }
       }
     },
+    "Offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "Rate the app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate the app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valorar la app"
+          }
+        }
+      }
+    },
     "Online" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -987,17 +1010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Perfil"
-          }
-        }
-      }
-    },
-    "Rate Network Monitor" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calificar Network Monitor"
           }
         }
       }
