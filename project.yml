@@ -27,9 +27,14 @@ targets:
       - package: NetworkKit
     settings:
       base:
+        PRODUCT_NAME: "Network Monitor"
+        INFOPLIST_KEY_CFBundleDisplayName: "Network Monitor"
         PRODUCT_BUNDLE_IDENTIFIER: com.danny270793.NetworkMonitor
+        MARKETING_VERSION: "1.0.1"
+        CURRENT_PROJECT_VERSION: "2"
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Network Monitor looks at the devices on your network, so it can list them and tell them apart."
         INFOPLIST_KEY_NSLocationUsageDescription: "Network Monitor reads the Wi-Fi name of the network you are on, so you can tell your networks apart."
@@ -50,6 +55,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.danny270793.NetworkMonitor.ios
+        MARKETING_VERSION: "1.0.2"
+        CURRENT_PROJECT_VERSION: "3"
+        DEVELOPMENT_TEAM: 8TGP3K3MLX
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
