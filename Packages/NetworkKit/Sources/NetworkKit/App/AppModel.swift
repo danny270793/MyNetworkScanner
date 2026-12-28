@@ -25,6 +25,9 @@ public final class AppModel {
     /// Set when devices answered but macOS would not give their MAC addresses.
     public var needsLocalNetwork = false
 
+    public internal(set) var lastScanDate: Date?
+    var autoScanTask: Task<Void, Never>?
+
     private let repository: NetworkRepository?
     private let setupError: String?
 
@@ -139,7 +142,7 @@ public final class AppModel {
         await perform { try await self.loadDevices() }
     }
 
-    private func loadDevices() async throws {
+    func loadDevices() async throws {
         guard let repository, let network = selectedNetwork else {
             devices = []
             return
@@ -201,13 +204,27 @@ public final class AppModel {
 #if os(macOS)
 extension AppModel {
     /// Scans the network this Mac is on, saves the result, and reloads the screen.
-    public func scanNow() async {
+    /// A silent scan is for the background timer: it never changes the selection or shows alerts.
+    public func scanNow(silent: Bool = false) async {
         guard let repository else { return }
+        if silent {
+            guard !isWorking else { return }
+            isWorking = true
+            defer { isWorking = false }
+            do {
+                let scan = try await NetworkScanner.scan()
+                _ = try await repository.save(scan)
+                try await loadAccountKeepingSelection()
+            } catch {}
+            lastScanDate = Date()
+            return
+        }
         await perform {
             let scan = try await NetworkScanner.scan()
             let saved = try await repository.save(scan)
             try await self.reload()
             await self.selectNetwork(saved.id)
+            self.lastScanDate = Date()
             if scan.devices.isEmpty && scan.answeredProbe > 0 {
                 self.needsLocalNetwork = true
             } else if scan.ssid == nil {
@@ -216,6 +233,32 @@ extension AppModel {
                 self.message = "Found \(scan.devices.count) devices on \(scan.subnet)."
             }
         }
+    }
+
+    /// Starts the timer that rescans in the background at the interval chosen in Settings.
+    public func startAutoScan() {
+        guard autoScanTask == nil else { return }
+        lastScanDate = Date()
+        autoScanTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                guard let self else { return }
+                guard case .signedIn = self.phase,
+                      let interval = self.preferences.scanInterval.seconds,
+                      !self.appLock.isLocked,
+                      Date().timeIntervalSince(self.lastScanDate ?? .distantPast) >= interval
+                else { continue }
+                await self.scanNow(silent: true)
+            }
+        }
+    }
+
+    private func loadAccountKeepingSelection() async throws {
+        guard let repository else { return }
+        networks = try await repository.networks()
+        let links = try await repository.links()
+        networkCounts = Dictionary(grouping: links, by: \.deviceID).mapValues(\.count)
+        try await loadDevices()
     }
 }
 #endif

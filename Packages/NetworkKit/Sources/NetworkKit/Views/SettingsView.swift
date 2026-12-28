@@ -49,6 +49,16 @@ struct SettingsView: View {
 
             #if os(macOS)
             Section {
+                Picker("Scan automatically", selection: $preferences.scanInterval) {
+                    ForEach(ScanInterval.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
+                }
+            } header: {
+                Text("Scanning")
+            } footer: {
+                Text("Network Monitor keeps scanning from the menu bar after you close the window.")
+            }
+
+            Section {
                 Button("Local Network Access") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") {
                         NSWorkspace.shared.open(url)

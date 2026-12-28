@@ -42,6 +42,23 @@ public enum AppTheme: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum ScanInterval: Int, CaseIterable, Identifiable, Sendable {
+    case off = 0, quarterHour = 15, halfHour = 30, hour = 60
+
+    public var id: Int { rawValue }
+
+    public var label: String {
+        switch self {
+        case .off: "Off"
+        case .quarterHour: "Every 15 minutes"
+        case .halfHour: "Every 30 minutes"
+        case .hour: "Every hour"
+        }
+    }
+
+    public var seconds: TimeInterval? { self == .off ? nil : TimeInterval(rawValue * 60) }
+}
+
 /// The choices made under Appearance, kept on this device.
 @MainActor
 @Observable
@@ -52,5 +69,12 @@ public final class AppPreferences {
 
     public var theme: AppTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .system {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
+    }
+
+    public var scanInterval: ScanInterval = {
+        let stored = UserDefaults.standard.object(forKey: "scanInterval") as? Int
+        return stored.flatMap(ScanInterval.init(rawValue:)) ?? .quarterHour
+    }() {
+        didSet { UserDefaults.standard.set(scanInterval.rawValue, forKey: "scanInterval") }
     }
 }
